@@ -1,5 +1,9 @@
 # Agent Based RHOSO Installer
 
+Install the openshift clients from https://mirror.openshift.com/pub/openshift-v4/amd64/clients/ocp/.
+
+For RHOSO, you need to be running either 4.18 or 4.20 (at time of writing).
+
 We are using the agent based installer for this.  Copy the yaml files from
 the agent-setup subdir, then run:
 

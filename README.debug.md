@@ -112,4 +112,10 @@ $ systemctl restart systemd-resolved
 $ resolvectl status
 ```
 
+# Watch for IP exchaustion
 
+This will show when it can't create a pod - this may mean you need to bump up available IPs in the ranges.
+
+```
+oc get events -n openstack --field-selector reason=FailedCreatePodSandBox -w
+```

@@ -5,3 +5,8 @@ rhoso18-installer*
 logs*
 tmp*
 backup*
+**/secret-*.yaml
+.ssh
+*.pem
+old*
+auth*

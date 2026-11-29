@@ -1,6 +1,7 @@
-apiVersion: project.openshift.io/v1
-kind: Project
+apiVersion: v1
+kind: Namespace
 metadata:
+  name: openstack
   labels:
     kubernetes.io/metadata.name: openstack
     pod-security.kubernetes.io/audit: privileged
@@ -9,7 +10,3 @@ metadata:
     pod-security.kubernetes.io/warn: privileged
     pod-security.kubernetes.io/warn-version: latest
     security.openshift.io/scc.podSecurityLabelSync: "false"
-  name: openstack
-spec:
-  finalizers:
-  - kubernetes

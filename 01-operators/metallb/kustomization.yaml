@@ -1,0 +1,7 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- openshift-metallb-namespace.yaml
+- openshift-metallb-operatorgroup.yaml
+- openshift-metallb-subscription.yaml
+- openshift-metallb-instance.yaml

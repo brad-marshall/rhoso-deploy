@@ -7,11 +7,12 @@ spec:
   networks:
   - name: ctlplane
     dnsDomain: ctlplane.rhoso.rhlab.local
-    dnsServer: 10.2.32.67
+    dnsServers:
+      - 10.76.23.50
     subnets:
     - name: subnet1
       allocationRanges:
-      - end: 10.76.23.43
+      - end: 10.76.23.44
         start: 10.76.23.40
       #excludeAddresses:
       #- 10.76.23.30
@@ -23,7 +24,8 @@ spec:
 
   - name: internalapi
     dnsDomain: internalapi.rhoso.rhlab.local
-    dnsServer: 10.2.32.67
+    #dnsServer: 10.2.32.67
+    dnsServer: 10.76.23.50
     vlan: "20"
     subnets:
     - name: subnet1
@@ -50,7 +52,8 @@ spec:
 
   - name: storage
     dnsDomain: storage.rhoso.rhlab.local
-    dnsServer: 10.2.32.67
+    #dnsServer: 10.2.32.67
+    dnsServer: 10.76.23.50
     vlan: "10"
     subnets:
     - name: subnet1
@@ -66,7 +69,8 @@ spec:
 
   - name: tenant
     dnsDomain: tenant.rhoso.rhlab.local
-    dnsServer: 10.2.32.67
+    #dnsServer: 10.2.32.67
+    dnsServer: 10.76.23.50
     vlan: "21"
     subnets:
     - name: subnet1

@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- secret_cinder_nfs.yaml
+# Comment these out for now until we do LDAP auth
+#- secret_keystone_ca.yaml
+#- secret_keystone_domain.yaml
+- secret_openstack_service.yaml
+- openstack-netconfig.yaml
+- openstack_control_plane.yaml

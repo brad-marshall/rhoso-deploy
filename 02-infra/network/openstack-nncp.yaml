@@ -5,7 +5,7 @@ metadata:
   name: osp-worker-1
 spec:
   nodeSelector:
-    kubernetes.io/hostname: worker1
+    kubernetes.io/hostname: master1.rhoso.rhlab.local
     node-role.kubernetes.io/worker: ""
   desiredState:
     interfaces:
@@ -85,7 +85,7 @@ metadata:
   name: osp-worker-2
 spec:
   nodeSelector:
-    kubernetes.io/hostname: worker2
+    kubernetes.io/hostname: master2.rhoso.rhlab.local
     node-role.kubernetes.io/worker: ""
   desiredState:
     interfaces:
@@ -165,7 +165,7 @@ metadata:
   name: osp-worker-3
 spec:
   nodeSelector:
-    kubernetes.io/hostname: worker3
+    kubernetes.io/hostname: master3.rhoso.rhlab.local
     node-role.kubernetes.io/worker: ""
   desiredState:
     interfaces:

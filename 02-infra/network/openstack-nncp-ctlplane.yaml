@@ -1,0 +1,14 @@
+apiVersion: nmstate.io/v1
+kind: NodeNetworkConfigurationPolicy
+metadata:
+  name: ctlplane-bridge-mapping
+spec:
+  maxUnavailable: 1
+  nodeSelector:
+    node-role.kubernetes.io/worker: ""
+  desiredState:
+    ovn:
+      bridge-mappings:
+        - localnet: ctlplane
+          bridge: br-ex
+          state: present

@@ -1,5 +1,3 @@
-# Taken from https://docs.redhat.com/en/documentation/red_hat_openstack_services_on_openshift/18.0/html/deploying_red_hat_openstack_services_on_openshift/assembly_creating-the-control-plane
-
 apiVersion: core.openstack.org/v1beta1
 kind: OpenStackControlPlane
 metadata:
@@ -18,6 +16,21 @@ spec:
     placement: true
   secret: osp-secret
   storageClass: nfs-storage
+  extraMounts:
+    - name: nfs-shares
+      region: r1
+      extraVol:
+        - propagation:
+            - CinderVolume
+          volumes:
+            - name: nfs-shares
+              secret:
+                secretName: cinder-nfs-shares
+          mounts:
+            - name: nfs-shares
+              mountPath: /etc/cinder/nfs_shares
+              subPath: shares.conf
+              readOnly: true
   tls:
     podLevel:
       enabled: true
@@ -38,32 +51,30 @@ spec:
     template:
       override:
         service:
-          internal:
-            metadata:
-              annotations:
-                metallb.universe.tf/address-pool: internalapi
-                metallb.universe.tf/allow-shared-ip: internalapi
-                metallb.io/address-pool: internalapi
-                metallb.io/allow-shared-ip: internalapi
-            spec:
-              type: LoadBalancer
-              ports:
-              - name: dns-udp
-                port: 53
-                targetPort: 5353
-                protocol: UDP
-              - name: dns-tcp
-                port: 53
-                targetPort: 5353
-                protocol: TCP
+          metadata:
+            annotations:
+               metallb.io/address-pool: ctlplane
+               metallb.io/allow-shared-ip: ctlplane
+               metallb.io/LoadBalancerIPs: 10.76.23.50
+#           spec:
+#             type: LoadBalancer
+#             ports:
+#             - name: dns-udp
+#               port: 53
+#               targetPort: 5353
+#               protocol: UDP
+#             - name: dns-tcp
+#               port: 53
+#               targetPort: 5353
+#               protocol: TCP
       options:
         # Local service domain handled locally
         - key: server
           values: 
             - /openstack.svc/
-        - key: server
-          values:
-            - /rhoso.rhlab.local/10.76.23.45  # Set to your lab DNS IP
+#        - key: server
+#          values:
+#            - /rhoso.rhlab.local/10.76.23.45  # Set to your lab DNS IP
         - key: server
           values:
             - "10.2.32.67"
@@ -83,75 +94,90 @@ spec:
             - "cinder-internal.ctlplane.rhoso.rhlab.local,172.16.20.80"
             - "placement-internal.ctlplane.rhoso.rhlab.local,172.16.20.80"
 
-# Cinder storage
+# Old Cinder setup from assisted installer
+## Cinder storage
+#  cinder:
+#    apiOverride:
+#      route: {}
+#    template:
+#      databaseInstance: openstack
+#      secret: osp-secret
+##      extraMounts:
+##        - extraVol:
+##          - mounts:
+##            - name: nfs-shares-volume
+##              mountPath: /etc/cinder/nfs_shares
+##              subPath: shares.conf
+##              readOnly: true
+##            propagation:
+##              - nfs # Must match the exact name used below in cinderVolumes
+##            volumes:
+##              - name: nfs-shares-volume
+##                secret:
+##                  secretName: cinder-volume-nfs-secrets
+##      extraMounts:
+##        - name: nfs-backend-storage
+##          region: r1
+##          extraVol:
+##            # THIS IS CRITICAL FOR RHOSO: 
+##            # Tells the operator to inject this mount *only* into the 'nfs-backend' pod
+##            - propagation:
+##                - nfs # Must match the exact name under cinderVolumes below
+##              mounts:
+##                - name: cinder-mount
+##                  mountPath: /var/lib/cinder/mnt
+##              volumes:
+##                - name: cinder-mount
+##                  persistentVolumeClaim:
+##                    claimName: cinder-nfs-rwx-pvc # Your newly created RWX PVC
+#      cinderAPI:
+#        replicas: 1
+#        override:
+#          service:
+#            internal:
+#              metadata:
+#                annotations:
+#                  metallb.universe.tf/address-pool: internalapi
+#                  metallb.universe.tf/allow-shared-ip: internalapi
+#                  metallb.universe.tf/loadBalancerIPs: 172.16.20.80
+#              spec:
+#                type: LoadBalancer
+#      cinderScheduler:
+#        replicas: 1
+#      cinderBackup:
+#        networkAttachments:
+#        - storage
+#        replicas: 0
+#      cinderVolumes:
+#        nfs:
+#          customServiceConfig: |
+#            [nfs]
+#            volume_backend_name=nfs
+#            volume_driver=cinder.volume.drivers.nfs.NfsDriver
+#            nas_host = 172.16.10.40
+#            nas_share_path = /nfsshare/rhoso/cinder
+#            nfs_mount_options = vers=4.2,proto=tcp,hard,nolock
+#
+#            # BYPASSES CINDER'S INTERNAL MOUNTING & NETWORK CODE Completely
+#            nas_secure_file_operations = false
+#            nas_secure_file_permissions = false
+#            nfs_snapshot_support = false
+#          networkAttachments:
+#            - storage
   cinder:
-    apiOverride:
-      route: {}
+    enabled: true
     template:
-      databaseInstance: openstack
-      secret: osp-secret
-#      extraMounts:
-#        - extraVol:
-#          - mounts:
-#            - name: nfs-shares-volume
-#              mountPath: /etc/cinder/nfs_shares
-#              subPath: shares.conf
-#              readOnly: true
-#            propagation:
-#              - nfs # Must match the exact name used below in cinderVolumes
-#            volumes:
-#              - name: nfs-shares-volume
-#                secret:
-#                  secretName: cinder-volume-nfs-secrets
-#      extraMounts:
-#        - name: nfs-backend-storage
-#          region: r1
-#          extraVol:
-#            # THIS IS CRITICAL FOR RHOSO: 
-#            # Tells the operator to inject this mount *only* into the 'nfs-backend' pod
-#            - propagation:
-#                - nfs # Must match the exact name under cinderVolumes below
-#              mounts:
-#                - name: cinder-mount
-#                  mountPath: /var/lib/cinder/mnt
-#              volumes:
-#                - name: cinder-mount
-#                  persistentVolumeClaim:
-#                    claimName: cinder-nfs-rwx-pvc # Your newly created RWX PVC
-      cinderAPI:
-        replicas: 1
-        override:
-          service:
-            internal:
-              metadata:
-                annotations:
-                  metallb.universe.tf/address-pool: internalapi
-                  metallb.universe.tf/allow-shared-ip: internalapi
-                  metallb.universe.tf/loadBalancerIPs: 172.16.20.80
-              spec:
-                type: LoadBalancer
-      cinderScheduler:
-        replicas: 1
-      cinderBackup:
-        networkAttachments:
-        - storage
-        replicas: 0
       cinderVolumes:
         nfs:
+          networkAttachments:
+            - storage
           customServiceConfig: |
             [nfs]
             volume_backend_name=nfs
             volume_driver=cinder.volume.drivers.nfs.NfsDriver
-            nas_host = 172.16.10.40
-            nas_share_path = /nfsshare/rhoso/cinder
-            nfs_mount_options = vers=4.2,proto=tcp,hard,nolock
+            nfs_shares_config=/etc/cinder/nfs_shares
+            nfs_mount_options=vers=4.2
 
-            # BYPASSES CINDER'S INTERNAL MOUNTING & NETWORK CODE Completely
-            nas_secure_file_operations = false
-            nas_secure_file_permissions = false
-            nfs_snapshot_support = false
-          networkAttachments:
-            - storage
 # Nova compute
   nova:
     apiOverride:
@@ -270,76 +296,111 @@ spec:
       #
       # lab idm: 10.76.23.245, 10.76.23.244, 10.76.23.243   usual creds
 
-      # TODO: Uncomment this once AD auth is setup 
-      customServiceConfig: |
-        [identity]
-        domain_specific_drivers_enabled = True
-      extraMounts:
-        - name: keystone-domains
-          region: r1
-          extraVol:
-            - propogation:
-                - Keystone
-              extraVolType: Conf
-              mounts:
-                - name: keystone-domains
-                  mountPath: /etc/keystone/domains/keystone.idm.conf
-                  subPath: keystone.idm.conf
-                  readOnly: true
-              volumes:
-                - name: keystone-domains
-                  secret:
-                    secretName: keystone-domains
-        - name: keystone-ldap-ca
-          region: r1
-          extraVol:
-            - propogation:
-                - Keystone
-              extraVolType: Conf
-              mounts:
-                - name: ldap-ca-secret
-                  mountPath: /etc/pki/ca-trust/source/anchors/idm-ca.crt
-                  subPath: idm-ca.crt
-                  readOnly: true
-              volumes:
-                - name: ldap-ca-secret
-                  secret:
-                    secretName: ldap-ca-secret
+      # **TODO**: Uncomment this once AD auth is setup 
+      #
+      #customServiceConfig: |
+      #  [identity]
+      #  domain_specific_drivers_enabled = True
+      #extraMounts:
+      #  - name: keystone-domains
+      #    region: r1
+      #    extraVol:
+      #      - propogation:
+      #          - Keystone
+      #        extraVolType: Conf
+      #        mounts:
+      #          - name: keystone-domains
+      #            mountPath: /etc/keystone/domains/keystone.idm.conf
+      #            subPath: keystone.idm.conf
+      #            readOnly: true
+      #        volumes:
+      #          - name: keystone-domains
+      #            secret:
+      #              secretName: keystone-domains
+      #  - name: keystone-ldap-ca
+      #    region: r1
+      #    extraVol:
+      #      - propogation:
+      #          - Keystone
+      #        extraVolType: Conf
+      #        mounts:
+      #          - name: ldap-ca-secret
+      #            mountPath: /etc/pki/ca-trust/source/anchors/idm-ca.crt
+      #            subPath: idm-ca.crt
+      #            readOnly: true
+      #        volumes:
+      #          - name: ldap-ca-secret
+      #            secret:
+      #              secretName: ldap-ca-secret
 
-# Glance images
+# Old glance setup from assisted installer
+## Glance images
+#  glance:
+#    apiOverrides:
+#      default:
+#        route: {}
+#    template:
+#      databaseInstance: openstack
+#      databaseAccount: openstack
+#      glanceAPIs:
+#        default:
+#          replicas: 1
+#          type: single
+#          storage:
+#            storageClass: nfs-storage
+#            storageRequest: 50Gi
+#          override:
+#            service:
+#              internal:
+#                metadata:
+#                  annotations:
+#                    metallb.universe.tf/address-pool: internalapi
+#                    metallb.universe.tf/allow-shared-ip: internalapi
+#                    metallb.universe.tf/loadBalancerIPs: 172.16.20.80
+#                spec:
+#                  type: LoadBalancer
+#          networkAttachments:
+#          - storage
+#      secret: osp-secret
+#      keystoneEndpoint: default
+#      passwordSelectors:
+#        service: GlancePassword
+#        admin: AdminPassword
   glance:
-    apiOverrides:
-      default:
-        route: {}
+    enabled: true
     template:
-      databaseInstance: openstack
-      databaseAccount: openstack
       glanceAPIs:
         default:
-          replicas: 1
           type: single
-          storage:
-            storageClass: nfs-storage
-            storageRequest: 50Gi
-          override:
-            service:
-              internal:
-                metadata:
-                  annotations:
-                    metallb.universe.tf/address-pool: internalapi
-                    metallb.universe.tf/allow-shared-ip: internalapi
-                    metallb.universe.tf/loadBalancerIPs: 172.16.20.80
-                spec:
-                  type: LoadBalancer
           networkAttachments:
-          - storage
+            - storage
+          customServiceConfig: |
+            [DEFAULT]
+            enabled_backends=default_backend:file
+            [glance_store]
+            default_backend=default_backend
+            [default_backend]
+            filesystem_store_datadir=/var/lib/glance/images
+          extraMounts:
+            - name: glance-nfs
+              region: r1
+              extraVol:
+                - propagation:
+                    - GlanceAPI
+                  volumes:
+                    - name: glance-nfs
+                      nfs:
+                        server: 10.76.23.4
+                        path: /mnt/data/nfs/openstack/glance
+                  mounts:
+                    - name: glance-nfs
+                      mountPath: /var/lib/glance/images
       secret: osp-secret
-      keystoneEndpoint: default
       passwordSelectors:
         service: GlancePassword
         admin: AdminPassword
 
-# Neutron networking
+  # Neutron networking
   neutron:
     apiOverride:
       route: {}
@@ -403,7 +464,6 @@ spec:
     apiOverride:
       route: {}
     template:
-      databaseAccount: placement
       override:
         service:
           internal:

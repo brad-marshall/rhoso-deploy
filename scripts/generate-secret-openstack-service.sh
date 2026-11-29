@@ -1,6 +1,12 @@
 #!/bin/bash
 
-cat <<EOF > openstack_service_secret.yaml
+SERVICEFILE=./03-controlplane/secret_openstack_service.yaml
+
+if [ -f $SERVICEFILE ]; then
+  echo "Secret service file exists, please double check."
+  exit 0
+else
+  cat <<EOF > $SERVICEFILE
 apiVersion: v1
 kind: Secret
 metadata:
@@ -38,3 +44,4 @@ stringData:
   NovaCell1DatabasePassword: "$(tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 32)"
 
 EOF
+fi

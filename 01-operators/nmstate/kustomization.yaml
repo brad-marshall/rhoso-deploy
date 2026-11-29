@@ -1,0 +1,7 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- openshift-nmstate-namespace.yaml
+- openshift-nmstate-operatorgroup.yaml
+- openshift-nmstate-subscription.yaml
+- openshift-nmstate-instance.yaml

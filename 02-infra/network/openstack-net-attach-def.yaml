@@ -1,23 +1,27 @@
-#apiVersion: k8s.cni.cncf.io/v1
-#kind: NetworkAttachmentDefinition
-#metadata:
-#  name: ctlplane
-#  namespace: openstack
-#spec:
-#  config: |
-#    {
-#      "cniVersion": "0.3.1",
-#      "name": "ctlplane",
-#      "type": "macvlan",
-#      "master": "bond0",
-#      "ipam": {
-#        "type": "whereabouts",
-#        "range": "10.76.23.0/24",
-#        "range_start": "10.76.23.44",
-#        "range_end": "10.76.23.47"
-#      }
-#    }
+apiVersion: k8s.cni.cncf.io/v1
+kind: NetworkAttachmentDefinition
+metadata:
+  name: ctlplane
+  namespace: openstack
+spec:
+  config: |
+    {
+      "cniVersion": "0.3.1",
+      "name": "ctlplane",
+      "type": "ovn-k8s-cni-overlay",
+      "topology": "localnet",
+      "netAttachDefName": "openstack/ctlplane",
+      "physicalNetworkName": "ctlplane",
+      "subnets": "10.76.23.0/24",
+      "excludeSubnets": "10.76.23.0/27,10.76.23.32/29,10.76.23.40/30,10.76.23.44/32,10.76.23.50/31,10.76.23.52/30,10.76.23.56/29,10.76.23.64/26,10.76.23.128/25"
+    }
 ---
+      #"ipam": {
+      #  "type": "whereabouts",
+      #  "range": "10.76.23.0/24",
+      #  "range_start": "10.76.23.45",
+      #  "range_end": "10.76.23.49"
+      #}
 apiVersion: k8s.cni.cncf.io/v1
 kind: NetworkAttachmentDefinition
 metadata:
@@ -37,26 +41,26 @@ spec:
         "range_end": "172.16.20.90"
       }
     }
----
-apiVersion: k8s.cni.cncf.io/v1
-kind: NetworkAttachmentDefinition
-metadata:
-  name: ctlplane
-  namespace: openstack
-spec:
-  config: |
-    {
-      "cniVersion": "0.3.1",
-      "name": "ctlplane",
-      "type": "macvlan",
-      "master": "br-ex",
-      "ipam": {
-        "type": "whereabouts",
-        "range": "10.76.23.0/24",
-        "range_start": "10.76.23.44",
-        "range_end": "10.76.23.47"
-      }
-    }
+#---
+#apiVersion: k8s.cni.cncf.io/v1
+#kind: NetworkAttachmentDefinition
+#metadata:
+#  name: ctlplane
+#  namespace: openstack
+#spec:
+#  config: |
+#    {
+#      "cniVersion": "0.3.1",
+#      "name": "ctlplane",
+#      "type": "macvlan",
+#      "master": "br-ex",
+#      "ipam": {
+#        "type": "whereabouts",
+#        "range": "10.76.23.0/24",
+#        "range_start": "10.76.23.44",
+#        "range_end": "10.76.23.47"
+#      }
+#    }
 ---
 apiVersion: k8s.cni.cncf.io/v1
 kind: NetworkAttachmentDefinition
