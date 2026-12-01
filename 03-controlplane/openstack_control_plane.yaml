@@ -318,45 +318,50 @@ spec:
       # $ openstack domain create AD
       # Also add roles as required:
       # $ openstack role add --project <project_name> --group <ad_group_name> --group-domain AD member
+      # Eg for IDM:
+      # Add the group as admin for the ldap domain
+      # $ openstack role add --group "rhoso-admin" --group-domain IDM --domain IDM admin
+      # Add the group as admin for the admin project in the Default domain
+      # $ openstack role add --group "rhoso-admin" --group-domain IDM --project admin     --project-domain Default     admin
       #
       # lab idm: 10.76.23.245, 10.76.23.244, 10.76.23.243   usual creds
 
       # **TODO**: Uncomment this once AD auth is setup 
       #
-      #customServiceConfig: |
-      #  [identity]
-      #  domain_specific_drivers_enabled = True
-      #extraMounts:
-      #  - name: keystone-domains
-      #    region: r1
-      #    extraVol:
-      #      - propogation:
-      #          - Keystone
-      #        extraVolType: Conf
-      #        mounts:
-      #          - name: keystone-domains
-      #            mountPath: /etc/keystone/domains/keystone.idm.conf
-      #            subPath: keystone.idm.conf
-      #            readOnly: true
-      #        volumes:
-      #          - name: keystone-domains
-      #            secret:
-      #              secretName: keystone-domains
-      #  - name: keystone-ldap-ca
-      #    region: r1
-      #    extraVol:
-      #      - propogation:
-      #          - Keystone
-      #        extraVolType: Conf
-      #        mounts:
-      #          - name: ldap-ca-secret
-      #            mountPath: /etc/pki/ca-trust/source/anchors/idm-ca.crt
-      #            subPath: idm-ca.crt
-      #            readOnly: true
-      #        volumes:
-      #          - name: ldap-ca-secret
-      #            secret:
-      #              secretName: ldap-ca-secret
+      customServiceConfig: |
+        [identity]
+        domain_specific_drivers_enabled = True
+      extraMounts:
+        - name: keystone-domains
+          region: r1
+          extraVol:
+            - propogation:
+                - Keystone
+              extraVolType: Conf
+              mounts:
+                - name: keystone-domains
+                  mountPath: /etc/keystone/domains/keystone.idm.conf
+                  subPath: keystone.idm.conf
+                  readOnly: true
+              volumes:
+                - name: keystone-domains
+                  secret:
+                    secretName: keystone-domains
+        - name: keystone-ldap-ca
+          region: r1
+          extraVol:
+            - propogation:
+                - Keystone
+              extraVolType: Conf
+              mounts:
+                - name: ldap-ca-secret
+                  mountPath: /etc/pki/ca-trust/source/anchors/idm-ca.crt
+                  subPath: idm-ca.crt
+                  readOnly: true
+              volumes:
+                - name: ldap-ca-secret
+                  secret:
+                    secretName: ldap-ca-secret
 
 # Old glance setup from assisted installer
 ## Glance images
@@ -532,3 +537,10 @@ spec:
     template:
       replicas: 1
       secret: osp-secret
+      customServiceConfig: |
+        OPENSTACK_KEYSTONE_MULTIDOMAIN_SUPPORT = True
+        OPENSTACK_KEYSTONE_DOMAIN_DROPDOWN = True
+        OPENSTACK_KEYSTONE_DOMAIN_CHOICES = (
+            ('Default', 'Default'),
+            ('IDM', 'IDM'),
+        )
