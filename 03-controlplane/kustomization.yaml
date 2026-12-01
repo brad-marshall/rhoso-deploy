@@ -6,5 +6,5 @@ resources:
 #- secret_keystone_ca.yaml
 #- secret_keystone_domain.yaml
 - secret_openstack_service.yaml
-- openstack-netconfig.yaml
+- openstack_netconfig.yaml
 - openstack_control_plane.yaml
