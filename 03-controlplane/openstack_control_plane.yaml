@@ -527,5 +527,8 @@ spec:
 
   horizon:
     enabled: true
+    apiOverride:
+      route: {}
     template:
-      memcachedInstance: memcached
+      replicas: 1
+      secret: osp-secret
