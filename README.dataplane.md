@@ -112,3 +112,32 @@ oc logs -n openstack -f --timestamps $(
 )
 
 ```
+
+Once its done, for the data plane checks:
+
+```
+oc rsh -n openstack openstackclient openstack compute service list --service nova-compute
+oc rsh -n openstack openstackclient openstack network agent list
+oc rsh -n openstack nova-cell0-conductor-0 nova-manage cell_v2 list_hosts
+
+# If there's no hosts in the cell
+$ oc rsh -n openstack nova-cell1-conductor-0 nova-manage cell_v2 discover_hosts --verbose
+Found 2 cell mappings.
+Skipping cell0 since it does not contain hosts.
+Getting computes from cell 'cell1': 1c1061db-7801-40fb-96a5-f0b3d271f533
+Checking host mapping for compute host 'compute1.ctlplane.rhoso.rhlab.local': 12d3d8b9-95f1-4497-8130-67dc481d2f42
+Creating host mapping for compute host 'compute1.ctlplane.rhoso.rhlab.local': 12d3d8b9-95f1-4497-8130-67dc481d2f42
+Found 1 unmapped computes in cell: 1c1061db-7801-40fb-96a5-f0b3d271f533
+
+# Validate it is in the cell
+$ oc rsh -n openstack nova-cell1-conductor-0 nova-manage cell_v2 list_hosts
+Modules with known eventlet monkey patching issues were imported prior to eventlet monkey patching: urllib3. This warning can usually be ignored if the caller is only importing and not executing nova code.
++-----------+--------------------------------------+-------------------------------------+
+| Cell Name | Cell UUID | Hostname |
++-----------+--------------------------------------+-------------------------------------+
+| cell1 | 1c1061db-7801-40fb-96a5-f0b3d271f533 | compute1.ctlplane.rhoso.rhlab.local |
++-----------+--------------------------------------+-------------------------------------+
+
+# Double check the placement provider:
+$ oc rsh -n openstack openstackclient openstack resource provider list
+```

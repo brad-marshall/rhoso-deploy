@@ -6,5 +6,5 @@ resources:
 - openstack-net-attach-def.yaml
 - openstack-ipaddresspools.yaml
 - openstack-l2advertisement.yaml
-- openstack-dnsmasq-external.yaml
 - 99-rp-filter-machineconfig.yaml
+- network-operator-gateway.yaml

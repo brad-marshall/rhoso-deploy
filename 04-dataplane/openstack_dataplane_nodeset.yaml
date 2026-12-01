@@ -55,8 +55,9 @@ spec:
         edpm_ovn_bridge_mappings:
           - "datacentre:br-ex"
         edpm_dns_servers:
-          - 10.76.23.245
-          - 10.2.32.67
+          - 172.16.20.80
+          #- 10.76.23.245
+          #- 10.2.32.67
         edpm_dns_search:
           - openstack.svc
           - rhoso.rhlab.local
@@ -133,7 +134,7 @@ spec:
             name: {{ neutron_physical_bridge_name | default('br-ex') }}
             mtu: {{ min_viable_mtu }}
             use_dhcp: false
-            dns_servers: {{ ctlplane_dns_nameservers }}
+            dns_servers: {{ edpm_dns_servers }}
             domain: {{ dns_search_domains }}
             addresses:
             - ip_netmask: {{ ctlplane_ip }}/{{ ctlplane_cidr | default('24') }}
@@ -169,11 +170,11 @@ spec:
   # ----------------------------------------------------
   services:
     # Phase 1: Host OS & Infrastructure Preparation
-    - redhat             # Optional: Subscription & repo registration
-    - bootstrap          # System bootstrap, SSH keys, user setup
-    - download-cache     # Caching container images/packages
     - configure-network  # Applies network topology via os-net-config
     - validate-network   # Verifies IP assignments and VLAN routing
+    - download-cache     # Caching container images/packages
+    - redhat             # Optional: Subscription & repo registration
+    - bootstrap          # System bootstrap, SSH keys, user setup
     #- custom-gai-conf  # Sets ipv4 before ipv6, comment for now
     - install-os         # Installs system dependencies and packages
     - configure-os       # Tunes OS, sysctl, kernel parameters, tuned

@@ -53,11 +53,11 @@ spec:
         service:
           metadata:
             annotations:
-               metallb.io/address-pool: ctlplane
-               metallb.io/allow-shared-ip: ctlplane
-               metallb.io/LoadBalancerIPs: 10.76.23.50
-#           spec:
-#             type: LoadBalancer
+               metallb.io/address-pool: internalapi
+               metallb.io/allow-shared-ip: internalapi
+               metallb.io/LoadBalancerIPs: 172.16.20.80
+          spec:
+            type: LoadBalancer
 #             ports:
 #             - name: dns-udp
 #               port: 53
@@ -68,16 +68,27 @@ spec:
 #               targetPort: 5353
 #               protocol: TCP
       options:
-        # Local service domain handled locally
+        - key: server
+          values:
+            - /rhoso.rhlab.local/10.76.23.245
+        - key: server
+          values:
+            - /rhoso.rhlab.local/10.76.23.244
+        - key: server
+          values:
+            - /rhoso.rhlab.local/10.76.23.243
+        - key: server
+          values:
+            - 10.76.23.245
+        - key: server
+          values:
+            - 10.76.23.244
+        - key: server
+          values:
+            - 10.76.23.243
         - key: server
           values: 
             - /openstack.svc/
-#        - key: server
-#          values:
-#            - /rhoso.rhlab.local/10.76.23.45  # Set to your lab DNS IP
-        - key: server
-          values:
-            - "10.2.32.67"
         # Get the address from:
         #   $ oc get service keystone-internal -n openstack -o jsonpath='{.status.loadBalancer.ingress[0].ip}'
         #   $ oc get secret openstack-config-secret -n openstack -o jsonpath='{.data.cloudrc}' | base64 -d | grep OS_AUTH_URL
@@ -86,13 +97,13 @@ spec:
             # OS_AUTH_URL
             - "keystone-public-openstack.apps.rhoso.rhlab.local,172.16.20.80"
             # Internal loadbalancers
-            - "keystone-internal.ctlplane.rhoso.rhlab.local,172.16.20.80"
-            - "keystone-public.ctlplane.rhoso.rhlab.local,172.16.20.80"
-            - "glance-internal.ctlplane.rhoso.rhlab.local,172.16.20.80"
-            - "nova-internal.ctlplane.rhoso.rhlab.local,172.16.20.80"
-            - "neutron-internal.ctlplane.rhoso.rhlab.local,172.16.20.80"
-            - "cinder-internal.ctlplane.rhoso.rhlab.local,172.16.20.80"
-            - "placement-internal.ctlplane.rhoso.rhlab.local,172.16.20.80"
+            #- "keystone-internal.ctlplane.rhoso.rhlab.local,172.16.20.80"
+            #- "keystone-public.ctlplane.rhoso.rhlab.local,172.16.20.80"
+            #- "glance-internal.ctlplane.rhoso.rhlab.local,172.16.20.80"
+            #- "nova-internal.ctlplane.rhoso.rhlab.local,172.16.20.80"
+            #- "neutron-internal.ctlplane.rhoso.rhlab.local,172.16.20.80"
+            #- "cinder-internal.ctlplane.rhoso.rhlab.local,172.16.20.80"
+            #- "placement-internal.ctlplane.rhoso.rhlab.local,172.16.20.80"
 
 # Old Cinder setup from assisted installer
 ## Cinder storage
@@ -142,6 +153,7 @@ spec:
 #                  metallb.universe.tf/loadBalancerIPs: 172.16.20.80
 #              spec:
 #                type: LoadBalancer
+
 #      cinderScheduler:
 #        replicas: 1
 #      cinderBackup:
@@ -167,6 +179,18 @@ spec:
   cinder:
     enabled: true
     template:
+      cinderAPI:
+        override:
+          service:
+            internal:
+              metadata:
+                annotations:
+                  dnsmasq.network.openstack.org/hostname: cinder-internal.openstack.svc
+                  metallb.universe.tf/address-pool: internalapi
+                  metallb.universe.tf/allow-shared-ip: internalapi
+                  metallb.universe.tf/loadBalancerIPs: 172.16.20.80
+              spec:
+                type: LoadBalancer
       cinderVolumes:
         nfs:
           networkAttachments:
@@ -282,6 +306,7 @@ spec:
           internal:
             metadata:
               annotations:
+                dnsmasq.network.openstack.org/hostname: keystone-internal.openstack.svc
                 metallb.universe.tf/address-pool: internalapi
                 metallb.universe.tf/allow-shared-ip: internalapi
                 metallb.universe.tf/loadBalancerIPs: 172.16.20.80
@@ -371,6 +396,17 @@ spec:
     template:
       glanceAPIs:
         default:
+          override:
+            service:
+              internal:
+                metadata:
+                  annotations:
+                    dnsmasq.network.openstack.org/hostname: glance-default-internal.openstack.svc
+                    metallb.universe.tf/address-pool: internalapi
+                    metallb.universe.tf/allow-shared-ip: internalapi
+                    metallb.universe.tf/loadBalancerIPs: 172.16.20.80
+                spec:
+                  type: LoadBalancer
           type: single
           networkAttachments:
             - storage
@@ -412,6 +448,7 @@ spec:
           internal:
             metadata:
               annotations:
+                dnsmasq.network.openstack.org/hostname: neutron-internal.openstack.svc
                 metallb.universe.tf/address-pool: internalapi
                 metallb.universe.tf/allow-shared-ip: internalapi
                 metallb.universe.tf/loadBalancerIPs: 172.16.20.80
@@ -469,6 +506,7 @@ spec:
           internal:
             metadata:
               annotations:
+                dnsmasq.network.openstack.org/hostname: placement-internal.openstack.svc
                 metallb.universe.tf/address-pool: internalapi
                 metallb.universe.tf/allow-shared-ip: internalapi
                 metallb.universe.tf/loadBalancerIPs: 172.16.20.80

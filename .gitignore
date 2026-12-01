@@ -6,6 +6,7 @@ logs*
 tmp*
 backup*
 **/secret-*.yaml
+**/secret_*.yaml
 .ssh
 *.pem
 old*

@@ -1,0 +1,49 @@
+# Needs some work, but a good starting point
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: seed-mtv-test-vm
+  namespace: openstack
+spec:
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: openstackclient
+          image: registry.redhat.io/rhoso/openstack-openstackclient-rhel9:18.0
+          env:
+            - name: OS_CLOUD
+              value: default
+          command:
+            - /bin/bash
+            - -c
+            - |
+              set -e
+              # 1. Create flavor, network, and subnet (idempotent checks)
+              openstack flavor show m1.tiny || openstack flavor create --ram 512 --disk 5 --vcpus 1 m1.tiny
+              openstack network show test-net || openstack network create test-net
+              openstack subnet show test-subnet || openstack subnet create --network test-net --subnet-range 10.10.10.0/24 test-subnet
+
+              # 2. Upload CirrOS image if missing
+              if ! openstack image show cirros-test; then
+                curl -sL https://download.cirros-cloud.net/0.6.2/cirros-0.6.2-x86_64-disk.img -o /tmp/cirros.img
+                openstack image create --disk-format qcow2 --container-format bare --file /tmp/cirros.img cirros-test
+              fi
+
+              # 3. Create a bootable Cinder volume + VM (great for testing MTV volume migration)
+              openstack server show mtv-source-vm || \
+                openstack server create --flavor m1.tiny --image cirros-test --network test-net --boot-from-volume 5 --wait mtv-source-vm
+          volumeMounts:
+            - name: openstack-config
+              mountPath: /etc/openstack/clouds.yaml
+              subPath: clouds.yaml
+            - name: openstack-config-secret
+              mountPath: /etc/openstack/secure.yaml
+              subPath: secure.yaml
+      volumes:
+        - name: openstack-config
+          configMap:
+            name: openstack-config
+        - name: openstack-config-secret
+          secret:
+            secretName: openstack-config-secret

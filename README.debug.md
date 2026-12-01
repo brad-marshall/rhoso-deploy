@@ -119,3 +119,9 @@ This will show when it can't create a pod - this may mean you need to bump up av
 ```
 oc get events -n openstack --field-selector reason=FailedCreatePodSandBox -w
 ```
+
+# Get active runner pods only
+
+```
+oc logs -f -n openstack -l app=openstackansibleee --field-selector=status.phase=Running --timestamps
+```

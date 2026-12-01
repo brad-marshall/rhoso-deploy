@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
 - secret_redhat_registry.yaml
 - secret_subscription_manager.yaml
+- secret_libvirt_secret.yaml
 - openstack_dataplane_nodeset.yaml
 - openstack_dataplane_deploy.yaml
 - openstack_dataplane_logs_pvc.yaml

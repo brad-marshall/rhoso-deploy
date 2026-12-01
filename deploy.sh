@@ -47,9 +47,15 @@ oc wait openstackcontrolplane -n openstack --all --for=condition=Ready --timeout
 # Deploy dataplane
 #
 # Create the ssh keys if they don't exist
+# Ansible keys
 ./scripts/generate-ssh-keys.sh
 
 read -n 1 -s -r -p "Press any key when ready to continue..."
 echo
 
+# Nova migration keys
+./scripts/generate-nova-migration-ssh-keys.sh
+
 oc apply -k ./04-dataplane
+
+
