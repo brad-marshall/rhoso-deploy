@@ -8,6 +8,7 @@ It initially only includes the basic services:
 * Cinder - Volume Services
 * Neutron - Networking Services
 * Nova - Compute Services
+* Horizon - Web Console
 * and associated support services like rabbitmq, galera etc
 
 ## Assumed Hardware
@@ -128,129 +129,29 @@ INFO Login to the console with user: "kubeadmin", and password: "<password>"
 
 Once the Openshift control plane is deployed, its time to roll out Openstack!
 
-If you are using NFS, the NFS subdir provisioner deployment is in the nfs-provisioner subdirectory.
-
-The following is the expected deployment rollout for the control and data planes:
-
 ```
-##############
-# Set the nfs virt selinux boolean
-oc apply -f ./machineconfig-nfs.yaml
-# Install NMState Operator
-oc apply -f ./openshift-nmstate-namespace.yaml
-oc apply -f ./openshift-nmstate-operatorgroup.yaml
-oc apply -f ./openshift-nmstate-subscription.yaml
-oc apply -f ./openshift-nmstate-instance.yaml
-# Install cert-manager
-oc apply -f ./openshift-certmanager-namespace.yaml
-oc apply -f ./openshift-certmanager-operatorgroup.yaml
-oc apply -f ./openshift-certmanager-subscription.yaml
-# Install MetalLB operator
-# This needs to have the metallb creation split out, maybe an oc wait on the previous metallb steps
-oc apply -f ./openshift-metallb-operator.yaml
-# Add the openstack subscriptions
-oc apply -f ./openstack-subscription.yaml
-# Add the catalog source 
-oc apply -f ./openstack-catalog-source.yaml
-# If the install plan is on manual:
-./openstack-subscription-approval.sh
-# Create the operator
-oc apply -f ./openstack-operator.yaml
-# Create new project openstack, ensure has privileged pod creation
-oc apply -f ./openstack-project.yaml
-# Generate the service secrets
-./openstack_service_secret.sh
-# Now apply secret
-oc apply -f ./openstack_service_secret.yaml
-# Now create networks
-# https://docs.redhat.com/en/documentation/red_hat_openstack_services_on_openshift/18.0/html/deploying_red_hat_openstack_services_on_openshift/assembly_preparing-rhoso-networks_preparing
-# One nncp per host - split into one worker per file
-#oc apply -f ./openstack-nncp-worker1.yaml
-#oc apply -f ./openstack-nncp-worker2.yaml
-#oc apply -f ./openstack-nncp-worker3.yaml
-# Consolidate down to one file
-oc apply -f ./openstack-nncp.yaml
-# This defines the IP ranges for the pods
-oc apply -f ./openstack-net-attach-def.yaml
-# See https://docs.redhat.com/en/documentation/red_hat_openstack_services_on_openshift/18.0/html/deploying_red_hat_openstack_services_on_openshift/assembly_preparing-rhoso-networks_preparing#proc_preparing-RHOCP-for-RHOSO-network-VIPs_preparing_networks
-# This defines the IP ranges for MetalLB load balancers - this is for RHOSO services
-oc apply -f ./openstack-ipaddresspools.yaml
-# This maps the MetalLB ipaddresspools to an interface
-oc apply -f ./openstack-l2advertisement.yaml
-# This defines CIDRs, allocation ranges, reserved IPs etc
-oc apply -f ./openstack-netconfig.yaml
-###### TODO - Setup keystone ldap auth, this needs way more details
-#oc create domain <name>
-#oc apply -f ./openstack-keystone-domain.yaml
-# Setup nfs provisioner
-oc apply -f ./nfs-provisioner/nfs-provisioner-setup.yaml
-oc apply -f ./nfs-provisioner/nfs-rbac.yaml
-./nfs-provisioner/nfs-scc.sh
-oc apply -f ./nfs-provisioner/nfs-deployment.yaml
-oc apply -f ./nfs-provisioner/nfs-storageclass.yaml
-# Create the cinder nfs secret
-oc apply -f ./secrets-cinder-nfs.yaml
-# Create glance pvc
-oc apply -f ./glance-pvc.yaml
-# Create the TLS issuers
-oc apply -f ./tls-issuers.yaml
-# Apply cinder nfs configmap
-oc apply -f ./openstack-cinder-nfs-configmap.yaml
-oc apply -f ./openstack-cinder-nfs-pvc.yaml
-# Create the cinder permissions
-oc apply -f ./openstack-cinder-nfs-perms.yaml
-# Now create control plane
-oc apply -f ./openstack_control_plane.yaml
-# Once the control plane is deployed:
-oc exec -it openstackclient -n openstack -- openstack domain create idm
-# Add a group osp-admin to your LDAP backend
-oc exec -it openstackclient -n openstack role add --group osp-admin --group-domain idm --domain idm admin
-# To add a ldap group to a openstack project:
-#oc exec -it openstackclient -n openstack role add --group osp-member --group-domain idm --project dev-project --project-domain idm member
-
-# Now dataplane
-# Create ssh key, registry secret and instance migration key
-# Make sure the ssh key in the dataplane-ansible-ssh-private-key-secret is in the
-# ansibleUser's authorized_keys and the user has passwordless ssh
-./dataplane_ssh_key.sh
-./dataplane_instance_migration_key.sh
-./secret-metallb-memberlist.sh
-oc apply -f ./secret-redhat-registry.yaml
-oc apply -f ./secret-subscription-manager.yaml
-# Libvirt secret
-oc apply -f ./secret-libvirt.yaml
-## TEST: changing ansiblee environment
-#oc apply -f ./openstack-ansibleee-configmap.yaml
-# Logs for deploy
-oc apply -f ./openstack_dataplane_logs_pvc.yaml
-# Dataplane nodeset
-oc apply -f ./openstack_dataplane_nodeset.yaml
-# Dataplane deploy
-oc apply -f ./openstack_dataplane_deploy.yaml
-
-# Deploy gai.conf to use IPv4 first
-oc apply -f ./openstack-compute-gai-conf.yaml
-# Deploy external dns masq server for compute nodes to use
-oc apply -f ./openstack-dnsmasq-external.yaml
-# Apply custom dns to use internal endpoints
-# In prod we should use metallb or similar
-oc apply -f ./openstack-custom-dnsdata.yaml
-
-### NOTE ###
-# This section is no longer needed after changing to Agent Installer
-# Generate the machine config
-# ./create-ovs-machineconfig.sh
-# oc apply -f ./99-worker-ovs-interfaces.yaml
-# Hacky fix for rabbitmq routes and forwarding
-#./create-rabbitmq-dnat-machineconfig.sh
-#oc apply -f ./99-worker-rabbitmq-dnat-fix.yaml
-## END SECTION ##
-
-# Create the external IP pools
-./create-external-networks.sh
+./deploy.sh
+# Initial cloud setup, add more here as required
+./openstack-cloud-setup.sh
 ```
 
-## Post Deployment Activities
+## Post Deployment Testing and Activities
+
+### Validation Testing
+
+To see if the system can start up VMs, run the following, using --keep to not delete the VMs
+
+```
+$ ./scripts/smoke-test-vms.sh [--keep]
+```
+
+If you do keep the VMs, the cleanup can be done with:
+
+```
+$ ./scripts/cleanup-smoke-test-vms.sh
+```
+
+### Debugging
 
 To see if there are any compute nodes found run:
 
@@ -297,7 +198,6 @@ than listed:
 * openstack\_control\_plane.yaml - where to even start - cinder nfs server, load balancer IPs,
                                  AD keystone integration, possibly more
 * openstack\_dataplane\_nodeset.yaml - dns servers, IPs, all sorts of things
-* openstack-custom-dnsdata.yaml - IPs for endpoints required for openstack cli dns resolution
 
 ## Status of Deployment
 
@@ -317,21 +217,6 @@ than listed:
   need to have 2 seperate bonds / NICs - one for OCP, and one for the RHOSO networks.
   It will depend on workload and storage bandwidth requirements if splitting
   the storage or any other networks make sense.
-
-### Assisted Installer vs Agent Installer
-* The initial deployment was done using Assisted Installer, and later moved to
-  Agent installer once it was clearly the better route.  This may mean there is
-  some left overs from that older way of doing things that need to be tidied up.
-* There are fixes for certain networking issues done using MachineConfig, specifically
-  by the create-ovs-machineconfig.sh and create-rabbitmq-dnat-machineconfig.sh scripts.
-  These should be addressed by working out a proper NNCP and NetAttachDefinition or
-  a proper Agent installer of Openshift, and not reliant on boot scripts.
-  *NOTE*: This has been done, we are no longer going to use Assisted Installer,
-  rather Agent Installer.  These steps are no longer necessary.
-* OCP deployed using Assisted Installer from RH Hybrid Cloud Console, will need
-  a different deployment method for production.
-  *NOTE*: This has been done, we are no longer going to use Assisted Installer,
-  rather Agent Installer.  These steps are no longer necessary.
 
 ## TODO Notes
 

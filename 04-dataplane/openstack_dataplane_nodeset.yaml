@@ -4,14 +4,7 @@ metadata:
   name: openstack-worker-nodes
   namespace: openstack
 spec:
-  # Deprecated:
-  #ansibleEEEnvConfigMapName: openstack-aee-custom-env
   tlsEnabled: true
-  #caCerts: "rootca-internal-secret" # Matches the CA secret we generated
-  # Deprecated:
-  #networkConfig:
-  #  # Links directly to your logical NetConfig CR name
-  #  name: openstacknetconfig
   preProvisioned: true # Explicitly dictates pre-installed RHEL nodes
 
   nodeTemplate:
@@ -54,6 +47,9 @@ spec:
         edpm_timezone: "Australia/Sydney"
         edpm_ovn_bridge_mappings:
           - "datacentre:br-ex"
+        # Needed for floating IPs to work
+        chassis_options:
+          - "enable-chassis-as-gateway" 
         edpm_dns_servers:
           - 172.16.20.80
           #- 10.76.23.245
@@ -65,10 +61,6 @@ spec:
         # Map dns_search_domains to edpm_dns_search for os-net-config templates
         dns_search_domains: "{{ edpm_dns_search }}"
         ctlplane_dns_search_domains: "{{ edpm_dns_search }}"
-        #edpm_ovn_extra_bind_mounts:
-        #  - src: /etc/gai.conf
-        #    dest: /etc/gai.conf
-        #    options: "ro"
   
         # MTU Threshold Matrices
         ctlplane_mtu: 9000
