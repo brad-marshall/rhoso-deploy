@@ -1,3 +1,5 @@
+# Random RHOSO Notes
+
 Networks required:
 
 Only ctlplane and internalapi are required networks
