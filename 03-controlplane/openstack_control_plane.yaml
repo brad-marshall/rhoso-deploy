@@ -8,7 +8,7 @@ spec:
     includeControlPlane: true  # Instructs services to expose themselves to the nodes
   debug:
     cinderVolume: true
-    cinderBackup: true
+    cinderBackups: {}
     glance: true
     keystone: true
     neutron: true
@@ -528,8 +528,27 @@ spec:
 # Telemetry - ceilometer, prometheus
 # When enabled needs Cluster Observability Operator in RHOCP cluster
   telemetry:
-    enabled: false
-
+    enabled: true
+    template:
+      ceilometer:
+        enabled: true
+      metricStorage:
+        enabled: true
+        dashboardsEnabled: true
+        monitoringStack:
+          alertingEnabled: true
+          scrapeInterval: 30s
+          storage:
+            # Using ephemeral storage for PoC lab (data resets on pod restart).
+            # For production/persistent retention, switch strategy to 'persistent'
+            # (requires a block/RWO StorageClass supporting file locks) and uncomment below:
+            strategy: ephemeral
+            retention: 24h
+            # strategy: persistent
+            # retention: 30d
+            # persistent:
+            #   pvcStorageRequest: 20Gi
+            #   storageClassName: <your-block-storageclass>
   horizon:
     enabled: true
     apiOverride:

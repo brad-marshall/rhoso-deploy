@@ -183,6 +183,7 @@ spec:
     - neutron-metadata   # Configures Neutron metadata agent for 169.254.169.254
     - libvirt            # Deploys and configures the libvirt daemon
     - nova               # Deploys and starts the nova-compute service
+    - telemetry
 
   # Individual physical node definitions
   nodes:

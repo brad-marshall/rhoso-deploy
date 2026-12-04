@@ -8,3 +8,4 @@ resources:
 - secret_openstack_service.yaml
 - openstack_netconfig.yaml
 - openstack_control_plane.yaml
+- openstack_ovn_custom_monitoring.yaml

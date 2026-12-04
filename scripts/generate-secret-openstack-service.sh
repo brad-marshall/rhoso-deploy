@@ -29,6 +29,7 @@ stringData:
   PlacementPassword: "$(tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 32)"
   OctaviaPassword: "$(tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 32)"
   SwiftPassword: "$(tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 32)"
+  CeilometerPassword: "$(tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 32)"
 
   # Agent & Web Secrets
   MetadataSecret: "$(tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 32)"

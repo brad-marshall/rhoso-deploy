@@ -4,3 +4,4 @@ resources:
 - nmstate
 - certmanager
 - metallb
+- cluster-observability
